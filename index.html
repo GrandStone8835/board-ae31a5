@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no, email=no">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ece6da" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161410" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:,">
+<title>Status board</title>
+<style>
+/* Same cream, panels and trust colours as Burner Manager; text shades a little darker for a phone in daylight */
+:root {
+  --bg: #ece6da; --panel: #fbf9f5; --ink: #1b1914; --ink2: #4a453c; --mute: #6b6457; --line: #e6dfd2; --press: #f3eee4; --brown: #7d6141; --on-brown: #fff;
+  --great: #17613a; --great-bg: #cfe6d6; --good: #23743f; --good-bg: #def2e1; --decent: #7d5c00; --decent-bg: #fbefc2;
+  --low: #a04a0c; --low-bg: #fce3cf; --bad: #a92f22; --bad-bg: #f8d8d3; --wait: #4f6080; --wait-bg: #e2e7f0; --none: #6b6457; --none-bg: #ebe5d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161410; --panel: #211e19; --ink: #f1ece1; --ink2: #cdc6b8; --mute: #a39b8c; --line: #332f28; --press: #2a2620; --brown: #d0b189; --on-brown: #1d1810;
+    --great: #86e0a8; --great-bg: #1c4630; --good: #7fd197; --good-bg: #233b2a; --decent: #e6c25c; --decent-bg: #40361a;
+    --low: #f3a56c; --low-bg: #4a2e1a; --bad: #ff9c8f; --bad-bg: #4c2520; --wait: #a9bbdc; --wait-bg: #2a3242; --none: #b5ad9d; --none-bg: #322e26;
+  }
+}
+* { box-sizing: border-box; }
+::selection { background: var(--brown); color: var(--on-brown); }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+  padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+main { max-width: 540px; margin: 0 auto; }
+h1, h2, h3, p, dl, dd { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+svg { width: 20px; height: 20px; flex: none; }
+symbol { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--brown); outline-offset: -3px; }
+
+.t-great { --c: var(--great); --cb: var(--great-bg); } .t-good { --c: var(--good); --cb: var(--good-bg); }
+.t-decent { --c: var(--decent); --cb: var(--decent-bg); } .t-low { --c: var(--low); --cb: var(--low-bg); }
+.t-bad { --c: var(--bad); --cb: var(--bad-bg); } .t-wait { --c: var(--wait); --cb: var(--wait-bg); } .t-none { --c: var(--none); --cb: var(--none-bg); }
+
+/* locked */
+#gate { max-width: 340px; margin: 0 auto; padding-top: min(17vh, 150px); text-align: center; }
+.mark { display: flex; justify-content: center; align-items: center; margin-bottom: 26px; }
+.mark i { width: 46px; height: 46px; border-radius: 50%; background: var(--cb); margin: 0 -7px; position: relative; }
+.mark i:nth-child(2), .mark i:nth-child(4) { width: 58px; height: 58px; box-shadow: 0 0 0 4px var(--bg); z-index: 1; }
+.mark b { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--brown); color: var(--on-brown); box-shadow: 0 0 0 5px var(--bg); margin: 0 -9px; z-index: 2; }
+.mark svg { width: 30px; height: 30px; }
+#gate form { margin-top: 26px; text-align: left; }
+#gate label { display: block; margin: 0 4px 7px; color: var(--ink2); font-weight: 550; }
+.field { position: relative; }
+.field input { width: 100%; height: 54px; padding: 0 56px 0 18px; border: 1.5px solid transparent; border-radius: 16px; background: var(--panel); font-size: 17px; caret-color: var(--brown); outline: 0; -webkit-appearance: none; appearance: none; }
+.field input:focus { border-color: var(--brown); }
+.field input[aria-invalid=true] { border-color: var(--bad); }
+.field button { position: absolute; right: 5px; top: 5px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--mute); }
+.field button[aria-pressed=true] { color: var(--brown); }
+#said { min-height: 21px; margin: 9px 4px 11px; color: var(--mute); font-size: 14px; }
+#said.no { color: var(--bad); font-weight: 550; }
+#enter { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border-radius: 16px; background: var(--brown); color: var(--on-brown); font-size: 17px; font-weight: 620; }
+#enter:active { filter: brightness(.93); } #enter:disabled { opacity: .78; cursor: default; } #enter:focus-visible { outline-offset: 3px; }
+.spin { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: turn .8s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+
+/* the answer first */
+header { padding: 0 4px; }
+.bar { display: flex; align-items: center; min-height: 44px; margin: 0 -10px 8px 0; color: var(--mute); font-size: 14px; }
+.bar span { margin-right: auto; }
+.bar button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink2); }
+.bar button:active { background: var(--none-bg); }
+.busy svg { animation: turn .9s linear infinite; }
+h1 { font-size: 32px; line-height: 1.08; font-weight: 680; letter-spacing: -.03em; text-wrap: balance; }
+.tally { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; color: var(--ink2); }
+.tally span { display: inline-flex; align-items: center; gap: 7px; }
+.tally span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.err { margin-top: 14px; padding: 11px 14px; border-radius: 14px; background: var(--bad-bg); color: var(--bad); font-weight: 550; }
+.soon { display: flex; align-items: center; gap: 10px; width: calc(100% + 8px); min-height: 48px; margin: 18px -4px 0; padding: 10px 14px; border-radius: 16px; background: var(--decent-bg); color: var(--decent); font-weight: 600; text-align: left; }
+.soon .go { width: 16px; height: 16px; margin-left: auto; }
+
+h2 { display: flex; justify-content: space-between; margin: 30px 4px 10px; font-size: 17px; font-weight: 650; letter-spacing: -.01em; scroll-margin-top: 14px; }
+h2 span { color: var(--mute); font-weight: 450; font-variant-numeric: tabular-nums; }
+.panel { background: var(--panel); border-radius: 20px; overflow: hidden; }
+.panel + .panel { margin-top: 10px; }
+
+/* one channel */
+summary { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 0 12px; padding: 15px 16px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+summary::-webkit-details-marker { display: none; }
+summary:active { background: var(--press); }
+.disc { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--cb); color: var(--c); font-size: 14.5px; font-weight: 700; letter-spacing: .01em; }
+h3 { font-size: 16.5px; line-height: 1.25; font-weight: 640; letter-spacing: -.012em; overflow-wrap: anywhere; }
+h3.mail { font-size: 15.5px; font-weight: 570; }
+h3.mail span { color: var(--mute); font-weight: 450; }
+.word { color: var(--c); font-weight: 640; }
+.do { color: var(--ink2); margin-top: 2px; }
+.last { color: var(--mute); font-size: 13px; margin-top: 3px; }
+.due { color: var(--decent); font-size: 13.5px; font-weight: 620; margin-top: 3px; }
+.over { color: var(--bad); font-weight: 600; }
+.score { text-align: right; }
+.score b { display: block; font-size: 23px; line-height: 1; font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.score span { display: block; margin-top: 5px; color: var(--mute); font-size: 12.5px; line-height: 1.25; white-space: nowrap; }
+.chev { width: 18px; height: 18px; margin-top: 12px; color: var(--mute); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.score .chev { width: 13px; height: 13px; margin: 0 -1px 0 4px; vertical-align: -2.5px; }
+details[open] .chev { transform: rotate(180deg); }
+details { position: relative; }
+details + details::before { content: ""; position: absolute; top: 0; left: 70px; right: 0; border-top: 1px solid var(--line); }
+
+/* a channel that needs him gets the room: number and next step at reading size */
+.wide { grid-column: 1 / -1; margin-top: 11px; }
+.alert .do.step { grid-column: 1 / -1; margin-top: 13px; color: var(--ink); font-size: 17px; line-height: 1.35; font-weight: 550; text-wrap: pretty; }
+.alert .score b { font-size: 28px; color: var(--c); }
+.warn { grid-column: 1 / -1; display: flex; gap: 9px; margin-top: 13px; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+.warn svg { width: 18px; height: 18px; margin-top: 1px; }
+
+/* behind the tap */
+.more { padding: 0 16px 16px; }
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 0 14px; border-top: 1px solid var(--line); }
+.counts div { display: flex; flex-direction: column-reverse; }
+.counts dt, .copy small, .facts dt { color: var(--mute); font-size: 13px; }
+.counts dd { font-size: 19px; line-height: 1.2; font-weight: 640; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.copy { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--line); text-align: left; }
+.copy:active { background: var(--press); }
+.copy > span { flex: 1; min-width: 0; }
+.copy small { display: block; }
+.copy strong { font-weight: 550; overflow-wrap: anywhere; }
+.copy svg { color: var(--mute); }
+.copy em { color: var(--good); font-style: normal; font-weight: 620; font-size: 14px; }
+.facts { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 7px 12px; padding: 13px 0 2px; border-top: 1px solid var(--line); }
+.facts dt { padding-top: 1px; }
+.facts dd { font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.visit { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; margin-top: 14px; border-radius: 14px; background: var(--none-bg); color: var(--ink); font-weight: 600; text-decoration: none; }
+.visit:active { filter: brightness(.95); }
+.visit svg { width: 17px; height: 17px; }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height .22s cubic-bezier(.2, .8, .2, 1), content-visibility .22s allow-discrete; }
+  details[open]::details-content { height: auto; }
+}
+.ghost { height: 76px; border-radius: 20px; background: var(--panel); opacity: .6; margin-top: 10px; }
+.ghost:first-child { margin-top: 28px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 350px) { summary { gap: 0 10px; padding-inline: 13px; } h1 { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spin, .busy svg { animation-duration: 3s; } }
+</style>
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9L20 8.5"/><path d="M20 3.5v5h-5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 5.500a2 2 0 0 0-2-2h-7a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M8 16 17 7M9.5 6.500H17.500V14.5"/></symbol>
+</svg>
+<main>
+  <section id="gate" hidden>
+    <div class="mark" aria-hidden="true"><i class="t-great"></i><i class="t-good"></i><b><svg><use href="#i-lock"/></svg></b><i class="t-decent"></i><i class="t-low"></i></div>
+    <h1>Status board</h1>
+    <form id="form">
+      <label for="pw">Password</label>
+      <div class="field"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="said"><button id="show" type="button" aria-label="Show password" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+      <p id="said" role="status"></p>
+      <button id="enter" type="submit">Open</button>
+    </form>
+  </section>
+  <section id="inside" hidden>
+    <header>
+      <div class="bar"><span id="when" role="status"></span>
+        <button id="again" type="button" aria-label="Refresh"><svg aria-hidden="true"><use href="#i-again"/></svg></button>
+        <button id="lock" type="button" aria-label="Lock and forget the password on this phone" title="Lock"><svg aria-hidden="true"><use href="#i-lock"/></svg></button></div>
+      <h1 id="verdict"></h1>
+      <div class="tally" id="tally"></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <button class="soon" id="soon" type="button" hidden></button>
+    </header>
+    <div id="board"></div>
+  </section>
+  <p class="sr" id="live" role="status"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null && k !== "")); return n; };
+const icon = (id, cls) => { const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use"); u.setAttribute("href", "#" + id); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls); s.append(u); return s; };
+const short = (n, u) => n.toFixed(1).replace(/\.0$/, "") + u;
+const num = v => v == null ? "–" : v >= 999950 ? short(v / 1e6, "M") : v >= 10000 ? short(v / 1000, "k") : v.toLocaleString("en-US");
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const mins = iso => Math.max(0, (Date.now() - new Date(iso)) / 6e4);
+const ago = iso => { const m = mins(iso); return m < 1 ? "just now" : m < 60 ? Math.floor(m) + " min ago" : m < 1440 ? plural(Math.floor(m / 60), "hour") + " ago" : plural(Math.floor(m / 1440), "day") + " ago"; };
+const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const day = s => { // "2026-12-13", "Dec 13, 2026" or "20 Dec 2026" → "Dec 13"; other years keep the year
+  s = String(s || ""); const iso = /^(\d{4})-(\d\d)-(\d\d)/.exec(s); if (iso) s = `${MON[iso[2] - 1]} ${+iso[3]}, ${iso[1]}`;
+  const mon = /[A-Za-z]{3}/.exec(s), y = /\d{4}/.exec(s), d = /\b\d{1,2}\b/.exec(s);
+  return mon && y && d ? `${mon[0]}\u00a0${d[0]}${+y[0] === new Date().getFullYear() ? "" : ", " + y[0]}` : s; };
+const daysTo = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ""); if (!m) return null; const t = new Date(); return Math.round((Date.UTC(m[1], m[2] - 1, m[3]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
+const inDays = n => n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+const phone = p => { const m = /^(?:\+?1)?(\d{3})(\d{3})(\d{4})$/.exec(p.replace(/[\s()-]/g, "")); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : p; };
+
+/* ---------- what each row means ---------- */
+const TIERS = ["great", "good", "decent", "wait", "none", "low", "bad"];
+const TIER_NAME = { great: "great", good: "good", decent: "decent", low: "low", bad: "bad", wait: "waiting", none: "not tested" };
+const SOON = 10;  // days
+
+// The number that decides trust leads: the average when there is one, else the latest upload.
+function read(r) {
+  const tier = TIERS.includes(r.tier) ? r.tier : "none", note = r.trust_note || "", next = r.next || "";
+  const avg = /avg of last (\d+): ([\d.,]+)\s*([kKmM]?)/.exec(note), views = /views/.test(r.unit || "");
+  const date = day(note.replace(/^Latest Short · /, "").replace(/ · avg of.*$/, ""));
+  const mine = /^You set trust to (.+?)\.\s*/.exec(next);
+  const out = { ...r, tier, title: r.name || r.email || "Unnamed", key: r.email || r.name, last: "", rank: -1 };
+  out.word = mine ? mine[1] + ", set by you" : (r.trust || "").split(" · ").slice(1).join(" · ") || r.trust || "";
+  // the sentence in front repeats the number and the grade already on screen: keep only the step
+  out.step = mine ? next.slice(mine[0].length) : next.replace(/^(?:Last \d+ Shorts average|Latest Short)(?: only)? [\d.,]+[kKmM]? views[^:.]*: [^.]*\.\s*(?=\S)/, "").replace(/^\S+ trust\.\s*(?=\S)/, "");
+  if (avg) {
+    out.big = avg[2] + avg[3].toLowerCase(); out.label = `avg, last ${avg[1]}`;
+    out.rank = parseFloat(avg[2].replace(/,/g, "")) * ({ k: 1e3, m: 1e6 }[avg[3].toLowerCase()] || 1);
+    if (r.value != null) out.last = `Latest: ${num(r.value)} ${r.value === 1 ? "view" : "views"}${date ? ", " + date : ""}`;
+  } else if (r.value != null) {
+    out.big = num(r.value); out.rank = r.value; out.label = views ? "latest Short" : "impressions";
+    if (date) out.last = (views ? "Posted " : "First long-form, ") + date;
+  }
+  out.ends = r.phone ? daysTo(r.phone_ends) : null;
+  out.due = out.ends != null && out.ends <= SOON;
+  const lapsed = r.phone && /lapsed on (\d{4}-\d\d-\d\d)/.exec(r.notes || "");
+  out.lapsed = lapsed && (r.notes.includes(r.phone)) ? lapsed[1] : "";
+  out.group = r.warn ? "alert" : r.phase === "Scrapped" ? "stopped" : !r.seen ? "queue" : tier === "low" || tier === "bad" ? "alert" : tier === "wait" || tier === "none" ? "early" : "well";
+  return out;
+}
+
+/* ---------- drawing ---------- */
+async function toClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older phones */ }
+  const t = el("textarea"); t.value = text; t.readOnly = true; t.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px"; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* nothing left to try */ } t.remove(); return ok;
+}
+function copyRow(label, text, raw, extra) {
+  const end = el("span", "", icon("i-copy")); end.style.flex = "none";
+  const b = el("button", "copy", el("span", "", el("small", "", label, extra ? ", " : "", extra), el("strong", "", text)), end); b.type = "button";
+  let timer;
+  b.addEventListener("click", async () => {
+    const ok = await toClipboard(raw), said = el("em", ok ? "" : "over", ok ? "Copied" : "Hold to copy");
+    end.replaceChildren(said); $("live").textContent = ok ? label + " copied" : "Copy didn't work";
+    clearTimeout(timer); timer = setTimeout(() => end.replaceChildren(icon("i-copy")), 1600);
+  });
+  return b;
+}
+function details(c) {
+  const more = el("div", "more");
+  if (c.subs != null || c.shorts != null || c.long != null) {
+    const dl = el("dl", "counts");
+    for (const [k, v] of [["subscribers", c.subs], ["Shorts", c.shorts], ["long-form", c.long]]) dl.append(el("div", "", el("dt", "", k), el("dd", "", num(v))));
+    more.append(dl);
+  }
+  if (c.email) more.append(copyRow("Email", c.email, c.email));
+  if (c.recovery_email) more.append(copyRow("Recovery email", c.recovery_email, c.recovery_email));
+  if (c.phone) {
+    let extra = "";
+    if (c.ends != null) extra = el("span", c.ends < 0 ? "over" : c.due ? "due" : "", c.ends < 0 ? "ended " + day(c.phone_ends) : `ends ${day(c.phone_ends)}`);
+    else if (c.lapsed) extra = el("span", "over", "lapsed " + day(c.lapsed));
+    more.append(copyRow("Recovery phone", phone(c.phone), c.phone, extra));
+  }
+  const dl = el("dl", "facts"), fact = (k, ...v) => { if (v.some(x => x)) dl.append(el("dt", "", k), el("dd", "", ...v)); };
+  fact("Profile", c.profile); fact("IP", c.ip);
+  const px = daysTo(c.proxy_ends);
+  fact("Proxy", c.proxy, c.proxy && px != null ? ", " : "", px == null ? "" : el("span", px < 0 ? "over" : "", `${px < 0 ? "end date passed" : "ends"} ${day(c.proxy_ends)}`));
+  fact("Bought", [c.source, c.bought_on && day(c.bought_on)].filter(Boolean).join(", "));
+  fact("Notes", c.notes);
+  if (c.seen) fact("Last read", ago(c.seen));
+  if (dl.childNodes.length) more.append(dl);
+  if (/^https:\/\//.test(c.channel_url || "")) {
+    const a = el("a", "visit", "Open channel", icon("i-out")); a.href = c.channel_url; a.target = "_blank"; a.rel = "noopener noreferrer"; more.append(a);
+  }
+  return more;
+}
+
+const open = new Set();
+function channel(c) {
+  const alert = c.group === "alert", mail = !c.name && c.email ? c.email.split("@") : null;
+  const initials = mail ? c.email[0].toUpperCase() : c.title.split(/\s+/).map(w => [...w][0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+  const disc = el("div", "disc", initials); disc.setAttribute("aria-hidden", "true");
+  const name = mail ? el("h3", "mail", mail[0], el("wbr"), el("span", "", "@" + mail.slice(1).join("@"))) : el("h3", "", c.title);
+  const word = c.word && el("span", "word", c.word), body = el("div", "", name);
+  if (alert) { if (word) body.append(el("div", "", word)); }
+  else if (word || c.step) body.append(el("div", "do", word, word && c.step ? ". " : "", c.step));
+  if (!c.seen) body.append(el("div", "last", [c.phase !== "Setup" && c.phase, [c.source, c.bought_on && day(c.bought_on)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")));
+  if (c.last) body.append(el("div", "last", c.last));
+  if (c.seen && mins(c.seen) >= 1440) body.append(el("div", "last", "Numbers from " + ago(c.seen)));
+  if (c.due) body.append(el("div", c.ends < 0 ? "due over" : "due", c.ends < 0 ? "Recovery number ended " + day(c.phone_ends) : "Recovery number ends " + inDays(c.ends)));
+  const top = el("summary", "", disc, body, c.big != null ? el("div", "score", el("b", "", c.big), el("span", "", c.label, icon("i-down", "chev"))) : icon("i-down", "chev"));
+  if (c.warn) top.append(el("div", "warn", icon("i-warn"), el("span", "", c.warn)));
+  if (alert && c.step) top.append(el("div", c.tier === "low" || c.tier === "bad" ? "do step" : "do wide", c.step));
+  const d = el("details", "t-" + c.tier + (alert ? " alert" : ""), top, details(c));
+  if (c.due) d.dataset.due = "";
+  d.open = open.has(c.key);
+  d.addEventListener("toggle", () => d.open ? open.add(c.key) : open.delete(c.key));
+  return d;
+}
+
+const head = (text, n) => el("h2", "", text, el("span", "", String(n)));
+function render(data) {
+  const all = data.rows.map(read), worst = c => c.warn ? 0 : c.tier === "bad" ? 1 : 2;
+  const g = k => all.filter(c => c.group === k).sort((a, b) => b.rank - a.rank);
+  const bad = g("alert").sort((a, b) => worst(a) - worst(b)), well = g("well"), early = g("early"), stopped = g("stopped");
+  const queue = g("queue").sort((a, b) => (a.due ? a.ends : 999) - (b.due ? b.ends : 999));
+  const running = [...well, ...early, ...bad.filter(c => c.seen)];
+  $("verdict").textContent = bad.length ? `${plural(bad.length, "channel")} ${bad.length === 1 ? "needs" : "need"} attention` : well.length ? "Everything is doing fine" : all.length ? "Nothing to report yet" : "No channels yet";
+  $("tally").replaceChildren(...TIERS.map(t => [t, running.filter(c => c.tier === t).length]).filter(x => x[1]).map(([t, n]) => el("span", "t-" + t, `${n} ${TIER_NAME[t]}`)));
+  const due = all.filter(c => c.due && c.group !== "stopped"), first = Math.min(...due.map(c => c.ends));
+  $("soon").hidden = !due.length;
+  if (due.length) $("soon").replaceChildren(icon("i-warn"), el("span", "", `${plural(due.length, "recovery number")} ${first < 0 ? "ended or ending soon" : (due.length === 1 ? "ends " : due.every(c => c.ends === first) ? "end " : "end soon, first ") + inDays(first)}`), icon("i-down", "go"));
+  const out = [];
+  if (bad.length) out.push(head("Needs attention", bad.length), ...bad.map(c => el("div", "panel", channel(c))));
+  for (const [name, list] of [["Doing well", well], ["Too early to tell", early], ["Not started", queue], ["Stopped", stopped]]) if (list.length) out.push(head(name, list.length), el("div", "panel", ...list.map(channel)));
+  $("board").replaceChildren(...out);
+}
+$("soon").addEventListener("click", () => {
+  const d = document.querySelector("[data-due]");
+  if (d) { d.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); d.firstChild.focus({ preventScroll: true }); }
+});
+
+/* ---------- lock ---------- */
+const SLOT = "board-password";
+const keep = { get() { try { return localStorage.getItem(SLOT) || ""; } catch (e) { return ""; } }, set(v) { try { v ? localStorage.setItem(SLOT, v) : localStorage.removeItem(SLOT); } catch (e) { /* private mode: ask each time */ } } };
+const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const WRONG = "wrong";
+let password = "", made = null;  // made = the derived key, reused while the salt stays the same
+async function unseal(box, pw) {
+  if (!box || box.v !== 1 || !box.data) throw new Error("format");
+  if (!window.crypto || !crypto.subtle) throw new Error("https");
+  const id = box.salt + box.iter + pw;
+  if (!made || made.id !== id) {
+    const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    made = { id, key: await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(box.salt), iterations: box.iter }, raw, { name: "AES-GCM", length: 256 }, false, ["decrypt"]) };
+  }
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(box.iv) }, made.key, bytes(box.data)); } catch (e) { made = null; throw new Error(WRONG); }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function get(pw) {
+  let res;
+  try { res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); } catch (e) { throw new Error("net"); }
+  if (!res.ok) throw new Error("net");
+  let box; try { box = await res.json(); } catch (e) { throw new Error("format"); }
+  const data = await unseal(box, pw);
+  if (!Array.isArray(data.rows)) throw new Error("format");
+  return data;
+}
+const SAY = { [WRONG]: "Wrong password. Try again.", net: "Couldn't reach the data. Check your connection and try again.", https: "This browser can't unlock it here. Open the page with https.", format: "The data couldn't be read. Reload the page." };
+const why = e => SAY[e.message] || SAY.format;
+
+let last = null, busy = false, turn = 0;  // turn: a lock pressed mid-load throws that load away
+const say = (text, bad) => { $("said").textContent = text; $("said").className = bad ? "no" : ""; $("pw").setAttribute("aria-invalid", bad ? "true" : "false"); };
+const stamp = () => { if (last) $("when").textContent = last.updated ? "Updated " + ago(last.updated) : ""; };
+function showGate(text, bad) {
+  turn++; busy = false; last = null; made = null; password = ""; open.clear();
+  for (const id of ["board", "tally", "soon"]) $(id).replaceChildren();
+  $("verdict").textContent = $("live").textContent = ""; $("inside").hidden = true; $("gate").hidden = false;
+  $("again").classList.remove("busy"); working(false); say(text || "", bad); scrollTo(0, 0);
+}
+function showInside(data) { $("gate").hidden = true; $("inside").hidden = false; $("err").hidden = true; render(data); last = data; stamp(); }
+function working(on) { $("enter").disabled = $("pw").readOnly = on; $("enter").replaceChildren(...(on ? [el("span", "spin"), "Opening…"] : ["Open"])); }
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const pw = $("pw").value, mine = ++turn;
+  if (!pw) { say("Type the password first.", true); $("pw").focus(); return; }
+  busy = false; $("again").classList.remove("busy"); working(true); say("");
+  try {
+    const data = await get(pw);
+    if (mine !== turn) return;
+    password = pw; keep.set(pw); $("pw").value = ""; $("pw").blur(); hide(); showInside(data); scrollTo(0, 0);
+  } catch (e) {
+    if (mine !== turn) return;
+    say(why(e), true); if (e.message === WRONG) { $("pw").readOnly = false; $("pw").focus(); $("pw").select(); }
+  }
+  working(false);
+});
+const hide = () => { $("pw").type = "password"; $("show").setAttribute("aria-pressed", "false"); };
+$("show").addEventListener("click", () => { const on = $("pw").type === "password"; $("pw").type = on ? "text" : "password"; $("show").setAttribute("aria-pressed", String(on)); });
+$("pw").addEventListener("input", () => { if ($("said").className) say(""); });
+$("lock").addEventListener("click", () => { keep.set(""); showGate("Locked. This phone forgot the password."); });
+
+async function refresh() {
+  if (busy || !password) return;
+  const mine = ++turn; busy = true; $("again").classList.add("busy");
+  try { const data = await get(password); if (mine === turn) showInside(data); }
+  catch (e) {
+    if (mine !== turn) return;
+    if (e.message === WRONG) { keep.set(""); showGate("The password was changed. Enter the new one.", true); return; }
+    if (!last) { $("when").textContent = ""; $("verdict").textContent = "Not loaded"; $("board").replaceChildren(); }
+    $("err").textContent = last ? "Couldn't refresh. These are the numbers from before." : why(e); $("err").hidden = false;
+  }
+  if (mine === turn) { busy = false; $("again").classList.remove("busy"); }
+}
+$("again").addEventListener("click", refresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+setInterval(stamp, 6e4);
+
+password = keep.get();
+if (password) {
+  $("inside").hidden = false; $("when").textContent = "Opening…"; $("verdict").textContent = "Status board";
+  $("board").append(el("div", "ghost"), el("div", "ghost"), el("div", "ghost"));
+  refresh();
+} else showGate();
+</script>
+</body>
+</html>
